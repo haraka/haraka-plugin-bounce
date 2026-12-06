@@ -278,6 +278,24 @@ describe('lib/spf evaluate', () => {
     assert.equal(verdict.msg, 'dns boom')
   })
 
+  it(`checks at most ${spfLib.MAX_IPS} IPs, then skips`, async () => {
+    const ips = Array.from({ length: 25 }, (_, i) => `198.51.100.${i + 1}`)
+    let calls = 0
+    const lookup = async (spf) => {
+      calls += 1
+      return spf.SPF_FAIL
+    }
+    const verdict = await spfLib.evaluate(ips, rcpt, lookup)
+    assert.equal(calls, spfLib.MAX_IPS)
+    assert.equal(verdict.type, 'skip')
+  })
+
+  it(`fails when all of ${spfLib.MAX_IPS} IPs fail`, async () => {
+    const ips = Array.from({ length: spfLib.MAX_IPS }, (_, i) => `198.51.100.${i + 1}`)
+    const verdict = await spfLib.evaluate(ips, rcpt, lookupReturning('SPF_FAIL'))
+    assert.equal(verdict.type, 'fail')
+  })
+
   describe('with SPF records', () => {
     const zones = {
       'include.example': 'v=spf1 include:_spf.example.net -all',

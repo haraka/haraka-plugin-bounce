@@ -11,6 +11,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
 - feat: .d.ts generated from JSDoc
 - dep: @haraka/net-utils 2, haraka-plugin-spf 2
 - fix: check each Received IP with a fresh SPF
+- fix: SPF-check at most 10 Received IPs
 - fix: hash raw headers, as bounces quote them
 - fix: read folded headers in CRLF bounces
 
