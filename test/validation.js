@@ -386,6 +386,22 @@ describe('validation hash round trip', () => {
 })
 
 describe('lib/validation findBounceHeaders', () => {
+  for (const [name, eol] of Object.entries({ LF: '\n', CRLF: '\r\n' })) {
+    it(`${name}: skips a "From:" line in prose for the quoted original`, () => {
+      const diagnostic = ['From: Mail Delivery Subsystem', 'Delivery failed for r@example.net', ''].join(eol)
+      const original = ['From: a@example.com', 'Date: d', 'Message-ID: <id1@example.com>', ''].join(eol)
+      const headers = validationLib.findBounceHeaders({
+        bodytext: '',
+        children: [
+          { bodytext: diagnostic, children: [] },
+          { bodytext: original, children: [] },
+        ],
+      })
+      assert.equal(headers.from, 'a@example.com')
+      assert.equal(headers.message_id, '<id1@example.com>')
+    })
+  }
+
   let date_header, from_header, message_id, hash, amalgam
   let msg_body, transaction
 
