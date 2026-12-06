@@ -1,2 +1,4 @@
 .release/
 CONTRIBUTORS.md
+.github/copilot-instructions.md
+AGENTS.md

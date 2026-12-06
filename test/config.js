@@ -1,10 +1,8 @@
-'use strict'
+import assert from 'node:assert/strict'
+import crypto from 'node:crypto'
+import { describe, it, beforeEach } from 'node:test'
 
-const assert = require('node:assert/strict')
-const crypto = require('node:crypto')
-const { describe, it, beforeEach } = require('node:test')
-
-const { makePlugin } = require('haraka-test-fixtures')
+import { makePlugin } from '@haraka/test-fixtures'
 
 let plugin
 
