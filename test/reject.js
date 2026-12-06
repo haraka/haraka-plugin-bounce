@@ -1,10 +1,8 @@
-'use strict'
+import assert from 'node:assert/strict'
+import { describe, it, beforeEach } from 'node:test'
 
-const assert = require('node:assert/strict')
-const { describe, it, beforeEach } = require('node:test')
-
-const { Address } = require('@haraka/email-address')
-const { callHook, makeConnection, makePlugin } = require('haraka-test-fixtures')
+import { Address } from '@haraka/email-address'
+import { callHook, makeConnection, makePlugin } from '@haraka/test-fixtures'
 
 let plugin, connection
 

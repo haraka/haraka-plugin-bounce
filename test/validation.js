@@ -1,13 +1,11 @@
-'use strict'
+import assert from 'node:assert/strict'
+import crypto from 'node:crypto'
+import { describe, it, beforeEach } from 'node:test'
 
-const assert = require('node:assert/strict')
-const crypto = require('node:crypto')
-const { describe, it, beforeEach } = require('node:test')
+import { Address } from '@haraka/email-address'
+import { callHook, makeConnection, makePlugin } from '@haraka/test-fixtures'
 
-const { Address } = require('@haraka/email-address')
-const { callHook, makeConnection, makePlugin } = require('haraka-test-fixtures')
-
-const validationLib = require('../lib/validation')
+import * as validationLib from '../lib/validation.js'
 
 let plugin, connection
 
@@ -357,7 +355,53 @@ describe('validate_bounce', () => {
   })
 })
 
+describe('validation hash round trip', () => {
+  const secret = 'x'.repeat(40)
+  const date = new Date().toUTCString()
+
+  const cases = {
+    'a plain From': ['From: Plain Name <a@example.com>'],
+    'an RFC 2047 encoded From': ['From: =?UTF-8?B?SsO2aG4=?= <a@example.com>'],
+    'a folded From': ['From: A very long display name that', '\tis folded <a@example.com>'],
+  }
+
+  for (const [name, fromLines] of Object.entries(cases)) {
+    it(`a bounce of a message with ${name} validates`, async () => {
+      plugin.cfg.check.hash_validation = true
+      plugin.cfg.validation.secret = secret
+      connection = makeConnection({ mailFrom: '<a@example.com>', rcptTo: ['r@example.net'] })
+      connection.relaying = true
+      const sent = [...fromLines, `Date: ${date}`, 'Message-ID: <id1@example.com>']
+      connection.transaction.header.parse(sent.map((line) => `${line}\n`))
+      await call('create_validation_hash')
+      const hash = connection.transaction.header.get('X-Haraka-Bounce-Validation').trim()
+
+      // a bounce quotes the sent headers verbatim, with CRLF line ends
+      const bodytext = [...sent, `X-Haraka-Bounce-Validation: ${hash}`, ''].join('\r\n')
+      const headers = validationLib.findBounceHeaders({ bodytext, children: [] })
+      const verdict = validationLib.verify(headers, { algorithm: 'sha256', secret, maxAgeDays: 6, whitelist: {} })
+      assert.deepEqual(verdict, { type: 'pass' })
+    })
+  }
+})
+
 describe('lib/validation findBounceHeaders', () => {
+  for (const [name, eol] of Object.entries({ LF: '\n', CRLF: '\r\n' })) {
+    it(`${name}: skips a "From:" line in prose for the quoted original`, () => {
+      const diagnostic = ['From: Mail Delivery Subsystem', 'Delivery failed for r@example.net', ''].join(eol)
+      const original = ['From: a@example.com', 'Date: d', 'Message-ID: <id1@example.com>', ''].join(eol)
+      const headers = validationLib.findBounceHeaders({
+        bodytext: '',
+        children: [
+          { bodytext: diagnostic, children: [] },
+          { bodytext: original, children: [] },
+        ],
+      })
+      assert.equal(headers.from, 'a@example.com')
+      assert.equal(headers.message_id, '<id1@example.com>')
+    })
+  }
+
   let date_header, from_header, message_id, hash, amalgam
   let msg_body, transaction
 

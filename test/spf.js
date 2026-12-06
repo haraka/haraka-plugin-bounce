@@ -1,13 +1,11 @@
-'use strict'
+import assert from 'node:assert/strict'
+import { describe, it, beforeEach } from 'node:test'
 
-const assert = require('node:assert/strict')
-const { describe, it, beforeEach } = require('node:test')
+import { Address } from '@haraka/email-address'
+import { SPF } from 'haraka-plugin-spf'
+import { callHook, makeConnection, makePlugin } from '@haraka/test-fixtures'
 
-const { Address } = require('@haraka/email-address')
-const { SPF } = require('haraka-plugin-spf')
-const { callHook, makeConnection, makePlugin } = require('haraka-test-fixtures')
-
-const spfLib = require('../lib/spf')
+import * as spfLib from '../lib/spf.js'
 
 let plugin, connection
 
@@ -278,6 +276,50 @@ describe('lib/spf evaluate', () => {
     const verdict = await spfLib.evaluate(['1.1.1.1'], rcpt, lookup)
     assert.equal(verdict.type, 'skip')
     assert.equal(verdict.msg, 'dns boom')
+  })
+
+  it(`checks at most ${spfLib.MAX_IPS} IPs, then fails`, async () => {
+    const ips = Array.from({ length: 25 }, (_, i) => `198.51.100.${i + 1}`)
+    let calls = 0
+    const lookup = async (spf) => {
+      calls += 1
+      return spf.SPF_FAIL
+    }
+    const verdict = await spfLib.evaluate(ips, rcpt, lookup)
+    assert.equal(calls, spfLib.MAX_IPS)
+    assert.equal(verdict.type, 'fail')
+  })
+
+  it(`fails when all of ${spfLib.MAX_IPS} IPs fail`, async () => {
+    const ips = Array.from({ length: spfLib.MAX_IPS }, (_, i) => `198.51.100.${i + 1}`)
+    const verdict = await spfLib.evaluate(ips, rcpt, lookupReturning('SPF_FAIL'))
+    assert.equal(verdict.type, 'fail')
+  })
+
+  describe('with SPF records', () => {
+    const zones = {
+      'include.example': 'v=spf1 include:_spf.example.net -all',
+      'redirect.example': 'v=spf1 redirect=_spf.example.net',
+      '_spf.example.net': 'v=spf1 ip4:192.0.2.2 -all',
+    }
+    const resolver = {
+      resolveTxt: async (name) => {
+        if (zones[name]) return [[zones[name]]]
+        throw Object.assign(new Error(`queryTxt ENOTFOUND ${name}`), { code: 'ENOTFOUND' })
+      },
+    }
+    const lookup = (spf, ip, r) => {
+      spf.resolver = resolver
+      return spfLib.defaultLookup(spf, ip, r)
+    }
+
+    for (const host of ['include.example', 'redirect.example']) {
+      it(`${host}: passes an authorized IP that is not the first`, async () => {
+        const r = { host, address: `test@${host}` }
+        const verdict = await spfLib.evaluate(['198.51.100.1', '192.0.2.2'], r, lookup)
+        assert.deepEqual(verdict, { type: 'pass', ip: '192.0.2.2' })
+      })
+    }
   })
 })
 

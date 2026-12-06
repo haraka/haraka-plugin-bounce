@@ -1,10 +1,11 @@
-const crypto = require('node:crypto')
-const spfLib = require('./lib/spf')
-const validationLib = require('./lib/validation')
+import crypto from 'node:crypto'
+
+import * as spfLib from './lib/spf.js'
+import * as validationLib from './lib/validation.js'
 
 const MAX_HASH_AGE_DAYS = 6
 
-exports.register = function () {
+export function register() {
   this.load_bounce_ini()
   this.load_bounce_bad_rcpt()
   this.load_bounce_whitelist()
@@ -22,7 +23,7 @@ exports.register = function () {
   this.register_hook('data_post', 'bounce_spf')
 }
 
-exports.load_bounce_ini = function () {
+export function load_bounce_ini() {
   this.cfg = this.config.get(
     'bounce.ini',
     {
@@ -54,7 +55,7 @@ exports.load_bounce_ini = function () {
   if (c.check.reject_all) c.reject.all_bounces = c.check.reject_all
 }
 
-exports.validate_config = function () {
+export function validate_config() {
   const { check, reject, validation } = this.cfg
 
   if (!validation.max_hash_age_days) validation.max_hash_age_days = MAX_HASH_AGE_DAYS
@@ -89,7 +90,7 @@ exports.validate_config = function () {
   }
 }
 
-exports.load_bounce_bad_rcpt = function () {
+export function load_bounce_bad_rcpt() {
   const raw_list = this.config.get('bounce_bad_rcpt', 'list', () => {
     this.load_bounce_bad_rcpt()
   })
@@ -97,7 +98,7 @@ exports.load_bounce_bad_rcpt = function () {
   this.cfg.invalid_addrs = raw_list.map((n) => n.toLowerCase())
 }
 
-exports.load_bounce_whitelist = function () {
+export function load_bounce_whitelist() {
   this.cfg.whitelist = this.config.get('bounce_whitelist.json', () => {
     this.load_bounce_whitelist()
   })
@@ -110,7 +111,7 @@ exports.load_bounce_whitelist = function () {
  * - Some email providers (e.g., gmx.net) send DMARC reports with a null sender
  * - Some auto-responders send replies with a null sender
  */
-exports.check_null_sender = function (next, connection) {
+export function check_null_sender(next, connection) {
   if (!connection?.transaction?.mail_from) return next()
 
   const isa = connection.transaction.mail_from.isNull()
@@ -125,11 +126,11 @@ exports.check_null_sender = function (next, connection) {
 
 // Tri-state: true if a bounce (null sender), false if not, undefined before
 // check_null_sender has run.
-exports.is_a_bounce = function (connection) {
+export function is_a_bounce(connection) {
   return connection.transaction?.results?.get(this)?.isa
 }
 
-exports.reject_all = function (next, connection) {
+export function reject_all(next, connection) {
   if (!connection?.transaction) return next()
   if (!this.cfg.reject.all_bounces) return next()
   if (this.should_skip(connection)) return next()
@@ -145,7 +146,7 @@ exports.reject_all = function (next, connection) {
   next(DENY, 'Bounces not accepted here')
 }
 
-exports.single_recipient = function (next, connection) {
+export function single_recipient(next, connection) {
   if (!connection?.transaction) return next()
   if (!this.cfg.check.single_recipient) return next()
   if (this.should_skip(connection)) return next()
@@ -179,7 +180,7 @@ exports.single_recipient = function (next, connection) {
  * Special cases:
  * - Microsoft Exchange distribution lists with null sender may include a Return-Path
  */
-exports.empty_return_path = function (next, connection) {
+export function empty_return_path(next, connection) {
   if (!connection?.transaction) return next()
   if (!this.cfg.check.empty_return_path) return next()
   if (this.should_skip(connection)) return next()
@@ -209,7 +210,7 @@ exports.empty_return_path = function (next, connection) {
  * Rejects bounces sent to recipients that should never receive bounces.
  * Rejects when recipient's email address is listed in 'bounce_bad_rcpt'
  */
-exports.bad_rcpt = function (next, connection, rcpt) {
+export function bad_rcpt(next, connection, rcpt) {
   if (!connection?.transaction) return next()
   if (!this.cfg.reject.bad_rcpt) return next()
   if (this.should_skip(connection)) return next()
@@ -230,7 +231,7 @@ exports.bad_rcpt = function (next, connection, rcpt) {
   next()
 }
 
-exports.bounce_spf_enable = function (next, connection) {
+export function bounce_spf_enable(next, connection) {
   if (!connection?.transaction) return next()
   if (this.should_skip(connection)) return next()
 
@@ -253,9 +254,9 @@ exports.bounce_spf_enable = function (next, connection) {
  * - NEUTRAL/SOFTFAIL/FAIL: Message fails validation
  */
 // Injectable SPF lookup; overridden in tests to avoid live DNS.
-exports.spf_lookup = spfLib.defaultLookup
+export const spf_lookup = spfLib.defaultLookup
 
-exports.bounce_spf = async function (next, connection) {
+export async function bounce_spf(next, connection) {
   if (!connection?.transaction?.body) return next()
   if (!this.cfg.check.bounce_spf) return next()
   if (this.should_skip(connection)) return next()
@@ -312,7 +313,7 @@ exports.bounce_spf = async function (next, connection) {
  *
  * Note: only applies to outbound messages.
  */
-exports.create_validation_hash = function (next, connection) {
+export function create_validation_hash(next, connection) {
   if (!connection?.transaction) return next()
   if (!this.cfg.check.hash_validation) return next()
 
@@ -322,9 +323,10 @@ exports.create_validation_hash = function (next, connection) {
     return next()
   }
 
-  const from_header = transaction.header.get_decoded('From')
-  const date_header = transaction.header.get_decoded('Date')
-  const message_id_header = transaction.header.get_decoded('Message-ID')
+  // Raw, not decoded: the bounce carries the header lines as they were sent.
+  const from_header = validationLib.unfold(transaction.header.get('From'))
+  const date_header = validationLib.unfold(transaction.header.get('Date'))
+  const message_id_header = validationLib.unfold(transaction.header.get('Message-ID'))
 
   // are any of these headers missing?
   if (!from_header || !date_header || !message_id_header) return next()
@@ -363,7 +365,7 @@ exports.create_validation_hash = function (next, connection) {
  *
  * Note: This only applies to inbound messages with a null sender.
  */
-exports.validate_bounce = function (next, connection) {
+export function validate_bounce(next, connection) {
   if (!connection?.transaction?.body) return next()
   if (!this.cfg.check.hash_validation) return next()
   if (this.should_skip(connection)) return next()
@@ -401,7 +403,7 @@ exports.validate_bounce = function (next, connection) {
 }
 
 // skip checks for outbound emails and non-bounces
-exports.should_skip = function (connection) {
+export function should_skip(connection) {
   if (connection.relaying) return true
   return this.is_a_bounce(connection) === false
 }

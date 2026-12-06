@@ -4,6 +4,18 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
 
 ### Unreleased
 
+### [3.0.0] - 2026-12-05
+
+- change: convert to ESM, require Node 24+
+- change: exports map; no deep imports
+- feat: .d.ts generated from JSDoc
+- dep: @haraka/net-utils 2, haraka-plugin-spf 2
+- fix: check each Received IP with a fresh SPF
+- fix: SPF-check at most 10 Received IPs
+- fix: hash raw headers, as bounces quote them
+- fix: read folded headers in CRLF bounces
+- fix: a From: line in prose is not a header
+
 ### [2.2.1] - 2026-06-11
 
 - fix: results.has can't match booleans and denied non-bounces
@@ -171,3 +183,4 @@ Changes to README.md
 [2.1.2]: https://github.com/haraka/haraka-plugin-bounce/releases/tag/v2.1.2
 [2.2.0]: https://github.com/haraka/haraka-plugin-bounce/releases/tag/v2.2.0
 [2.2.1]: https://github.com/haraka/haraka-plugin-bounce/releases/tag/v2.2.1
+[3.0.0]: https://github.com/haraka/haraka-plugin-bounce/releases/tag/v3.0.0
