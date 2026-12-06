@@ -278,7 +278,7 @@ describe('lib/spf evaluate', () => {
     assert.equal(verdict.msg, 'dns boom')
   })
 
-  it(`checks at most ${spfLib.MAX_IPS} IPs, then skips`, async () => {
+  it(`checks at most ${spfLib.MAX_IPS} IPs, then fails`, async () => {
     const ips = Array.from({ length: 25 }, (_, i) => `198.51.100.${i + 1}`)
     let calls = 0
     const lookup = async (spf) => {
@@ -287,7 +287,7 @@ describe('lib/spf evaluate', () => {
     }
     const verdict = await spfLib.evaluate(ips, rcpt, lookup)
     assert.equal(calls, spfLib.MAX_IPS)
-    assert.equal(verdict.type, 'skip')
+    assert.equal(verdict.type, 'fail')
   })
 
   it(`fails when all of ${spfLib.MAX_IPS} IPs fail`, async () => {
