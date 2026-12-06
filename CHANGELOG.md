@@ -14,6 +14,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
 - fix: SPF-check at most 10 Received IPs
 - fix: hash raw headers, as bounces quote them
 - fix: read folded headers in CRLF bounces
+- fix: a From: line in prose is not a header
 
 ### [2.2.1] - 2026-06-11
 
