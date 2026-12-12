@@ -7,6 +7,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
 ### [3.0.1] - 2026-12-12
 
 - fix: [check] reject_all=false no longer rejects
+- fix: load a bounce.ini without [validation]
 
 ### [3.0.0] - 2026-12-05
 
