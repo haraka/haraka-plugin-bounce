@@ -4,6 +4,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
 
 ### Unreleased
 
+### [3.0.1] - 2026-12-12
+
+- fix: [check] reject_all=false no longer rejects
+- fix: load a bounce.ini without [validation]
+
 ### [3.0.0] - 2026-12-05
 
 - change: convert to ESM, require Node 24+
@@ -184,3 +189,4 @@ Changes to README.md
 [2.2.0]: https://github.com/haraka/haraka-plugin-bounce/releases/tag/v2.2.0
 [2.2.1]: https://github.com/haraka/haraka-plugin-bounce/releases/tag/v2.2.1
 [3.0.0]: https://github.com/haraka/haraka-plugin-bounce/releases/tag/v3.0.0
+[3.0.1]: https://github.com/haraka/haraka-plugin-bounce/releases/tag/v3.0.1

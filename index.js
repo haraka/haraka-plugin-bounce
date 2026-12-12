@@ -33,6 +33,7 @@ export function load_bounce_ini() {
         '+check.bounce_spf',
         '-check.hash_validation',
         '+check.hash_date',
+        '-check.reject_all',
 
         '+reject.single_recipient',
         '-reject.empty_return_path',
@@ -56,7 +57,9 @@ export function load_bounce_ini() {
 }
 
 export function validate_config() {
-  const { check, reject, validation } = this.cfg
+  const { check, reject } = this.cfg
+  // a local bounce.ini replaces the packaged one and may omit [validation]
+  const validation = (this.cfg.validation ??= {})
 
   if (!validation.max_hash_age_days) validation.max_hash_age_days = MAX_HASH_AGE_DAYS
   if (!validation.hash_algorithm) validation.hash_algorithm = 'sha256'
