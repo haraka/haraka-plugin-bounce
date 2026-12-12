@@ -33,6 +33,7 @@ export function load_bounce_ini() {
         '+check.bounce_spf',
         '-check.hash_validation',
         '+check.hash_date',
+        '-check.reject_all',
 
         '+reject.single_recipient',
         '-reject.empty_return_path',

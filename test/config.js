@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import crypto from 'node:crypto'
+import path from 'node:path'
 import { describe, it, beforeEach } from 'node:test'
 
 import { makePlugin } from '@haraka/test-fixtures'
@@ -48,6 +49,22 @@ describe('load_configs', () => {
     plugin.load_bounce_bad_rcpt()
 
     assert.ok(Array.isArray(plugin.cfg.invalid_addrs))
+  })
+
+  for (const value of [false, true]) {
+    it(`legacy [check] reject_all=${value} sets reject.all_bounces=${value}`, () => {
+      const p = makePlugin('bounce', {
+        configDir: path.join(import.meta.dirname, 'fixtures', `reject_all_${value}`),
+      })
+      assert.equal(p.cfg.reject.all_bounces, value)
+    })
+  }
+
+  it('legacy [check] reject_all=false does not reject all bounces', () => {
+    const p = makePlugin('bounce', { register: false })
+    p.config = p.config.module_config(path.resolve(import.meta.dirname, '..'), import.meta.dirname)
+    p.register()
+    assert.equal(p.cfg.reject.all_bounces, false)
   })
 
   it('load_bounce_whitelist', () => {
